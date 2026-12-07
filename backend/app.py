@@ -137,11 +137,16 @@ def create_ticket():
 
     next_id = max((t["id"] for t in TICKETS_STORE), default=0) + 1
     ticket_number = f"TKT-2026-{random.randint(10000, 99999)}"
+    selected_category = (
+        data.get("category", "").strip()
+        or data.get("department", "").strip()
+        or analysis["category"]
+    )
     new_ticket = {
         "id": next_id,
         "ticket_number": ticket_number,
         "requester_name": data.get("name", "").strip() or "Support User",
-        "department": data.get("department", "").strip() or "IT Support",
+        "department": selected_category,
         "subject": subject or "Support Request",
         "description": description or "No description provided.",
         "category": analysis["category"],

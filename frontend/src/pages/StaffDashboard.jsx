@@ -32,6 +32,7 @@ import {
   Pie,
   Cell
 } from 'recharts';
+import { API_BASE_URL } from '../config';
 import './StaffDashboard.css';
 
 const PRIORITY_COLORS = {
@@ -57,7 +58,7 @@ export default function StaffDashboard() {
   const fetchTickets = useCallback(async (isManual = false) => {
     if (isManual) setRefreshing(true);
     try {
-      const res = await fetch('http://localhost:8000/api/tickets');
+      const res = await fetch(`${API_BASE_URL}/api/tickets`);
       if (res.ok) {
         const data = await res.json();
         setTickets(data);
@@ -75,7 +76,7 @@ export default function StaffDashboard() {
 
     const loadTickets = async () => {
       try {
-        const res = await fetch('http://localhost:8000/api/tickets');
+        const res = await fetch(`${API_BASE_URL}/api/tickets`);
         if (res.ok && active) {
           const data = await res.json();
           setTickets(data);
@@ -105,7 +106,7 @@ export default function StaffDashboard() {
     }
 
     try {
-      await fetch(`http://localhost:8000/api/tickets/${ticketId}`, {
+      await fetch(`${API_BASE_URL}/api/tickets/${ticketId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: nextStatus })
@@ -125,7 +126,7 @@ export default function StaffDashboard() {
     }
 
     try {
-      await fetch(`http://localhost:8000/api/tickets/${ticketId}`, {
+      await fetch(`${API_BASE_URL}/api/tickets/${ticketId}`, {
         method: 'DELETE'
       });
     } catch (err) {
@@ -147,7 +148,7 @@ export default function StaffDashboard() {
     setNewNote('');
 
     try {
-      await fetch(`http://localhost:8000/api/tickets/${selectedTicket.id}`, {
+      await fetch(`${API_BASE_URL}/api/tickets/${selectedTicket.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ note: noteText })
@@ -538,7 +539,7 @@ export default function StaffDashboard() {
               <thead>
                 <tr>
                   <th>Ticket</th>
-                  <th>Requester &amp; Dept</th>
+                  <th>Requester &amp; Selected</th>
                   <th>AI Category</th>
                   <th>Priority</th>
                   <th>Security</th>
@@ -683,8 +684,8 @@ export default function StaffDashboard() {
                   <span className="meta-val">{selectedTicket.requester_name}</span>
                 </div>
                 <div className="meta-pair">
-                  <span className="meta-label">Department</span>
-                  <span className="meta-val">{selectedTicket.department || 'IT Support'}</span>
+                  <span className="meta-label">Selected Category</span>
+                  <span className="meta-val">{selectedTicket.department || 'Technical Support'}</span>
                 </div>
                 <div className="meta-pair">
                   <span className="meta-label">Logged At</span>

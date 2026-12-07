@@ -82,7 +82,7 @@ export default function LandingPage() {
                 </li>
                 <li className="feature-item">
                   <CheckCircle2 size={15} />
-                  <span>One-click sample presets for quick testing</span>
+                  <span>Category dropdown with AI verification</span>
                 </li>
                 <li className="feature-item">
                   <CheckCircle2 size={15} />

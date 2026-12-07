@@ -9,48 +9,17 @@ import {
   Star,
   LayoutDashboard,
   Sparkles,
-  Wand2,
   AlertTriangle
 } from 'lucide-react';
+import { API_BASE_URL } from '../config';
 import './UserTicketForm.css';
 
-const SAMPLE_PRESETS = [
-  {
-    label: 'DB Outage',
-    name: 'Aarav Mehta',
-    department: 'Engineering',
-    age: '29',
-    subject: 'Production API returning 504 Gateway Timeout',
-    description:
-      'Critical issue in production cluster: PostgreSQL read replica connection pool exhausted causing checkout failures for all enterprise users.'
-  },
-  {
-    label: 'Billing Issue',
-    name: 'Neha Kapoor',
-    department: 'Billing & Finance',
-    age: '34',
-    subject: 'Duplicate invoice charge on annual renewal',
-    description:
-      'Our October enterprise subscription invoice was charged twice on the corporate card. Need ledger reconciliation and credit memo.'
-  },
-  {
-    label: 'Refund Request',
-    name: 'Kabir Joshi',
-    department: 'Product Operations',
-    age: '26',
-    subject: 'Requesting refund for cancelled add-on seats',
-    description:
-      'We downgraded 12 unused seats within the 7-day grace window and would like a prorated refund processed back to our account.'
-  },
-  {
-    label: 'Spam Test',
-    name: 'External Bot',
-    department: 'General Admin',
-    age: '30',
-    subject: 'URGENT WINNER: Claim your free $1000 gift card now!!!',
-    description:
-      'Congratulations! Click http://free-prize-claim-fast.top immediately to claim your exclusive cash reward before it expires today!'
-  }
+const TICKET_CATEGORIES = [
+  'Technical Support',
+  'Billing Inquiry',
+  'Product Inquiry',
+  'Refund Request',
+  'Cancellation Request'
 ];
 
 export default function UserTicketForm() {
@@ -58,7 +27,7 @@ export default function UserTicketForm() {
 
   const [formData, setFormData] = useState({
     name: '',
-    department: 'IT Support',
+    category: 'Technical Support',
     age: '28',
     subject: '',
     description: ''
@@ -74,27 +43,23 @@ export default function UserTicketForm() {
     if (errorMsg) setErrorMsg('');
   };
 
-  const applyPreset = (preset) => {
-    setFormData({
-      name: preset.name,
-      department: preset.department,
-      age: preset.age,
-      subject: preset.subject,
-      description: preset.description
-    });
-    setErrorMsg('');
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
     setErrorMsg('');
 
     try {
-      const res = await fetch('http://localhost:8000/api/tickets/create', {
+      const res = await fetch(`${API_BASE_URL}/api/tickets/create`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+        body: JSON.stringify({
+          name: formData.name,
+          category: formData.category,
+          department: formData.category,
+          age: formData.age,
+          subject: formData.subject,
+          description: formData.description
+        })
       });
 
       if (!res.ok) {
@@ -106,7 +71,7 @@ export default function UserTicketForm() {
       setTicketResult(data);
     } catch (err) {
       setErrorMsg(
-        err.message || 'Unable to connect to the AI classification backend on port 8000.'
+        err.message || `Unable to connect to the AI classification backend (${API_BASE_URL}).`
       );
     } finally {
       setIsSubmitting(false);
@@ -118,7 +83,7 @@ export default function UserTicketForm() {
     setErrorMsg('');
     setFormData({
       name: '',
-      department: 'IT Support',
+      category: 'Technical Support',
       age: '28',
       subject: '',
       description: ''
@@ -158,28 +123,9 @@ export default function UserTicketForm() {
               <div className="form-intro">
                 <h2>Raise a Support Ticket</h2>
                 <p>
-                  Submit your request below. Our BiLSTM &amp; ML pipeline will instantly predict
+                  Submit your request below. Our BiLSTM &amp; ML pipeline will instantly analyze
                   category, priority, spam risk, and expected CSAT score.
                 </p>
-              </div>
-
-              <div className="preset-bar">
-                <span className="preset-label">
-                  <Wand2 size={13} />
-                  <span>Quick Test Presets:</span>
-                </span>
-                <div className="preset-chips">
-                  {SAMPLE_PRESETS.map((preset) => (
-                    <button
-                      key={preset.label}
-                      type="button"
-                      className="preset-chip"
-                      onClick={() => applyPreset(preset)}
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
-                </div>
               </div>
 
               {errorMsg && (
@@ -204,19 +150,18 @@ export default function UserTicketForm() {
                   </div>
 
                   <div className="input-cell">
-                    <label>Department</label>
+                    <label>Category</label>
                     <div className="select-wrapper">
                       <select
-                        name="department"
-                        value={formData.department}
+                        name="category"
+                        value={formData.category}
                         onChange={handleInputChange}
                       >
-                        <option value="IT Support">IT Support</option>
-                        <option value="Billing & Finance">Billing &amp; Finance</option>
-                        <option value="Product Operations">Product Operations</option>
-                        <option value="Engineering">Engineering</option>
-                        <option value="Infrastructure">Infrastructure</option>
-                        <option value="General Admin">General Admin</option>
+                        {TICKET_CATEGORIES.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </div>
@@ -305,7 +250,7 @@ export default function UserTicketForm() {
                 <div className="telemetry-card-item">
                   <span className="telemetry-caption">AI Category</span>
                   <span className="telemetry-chip">
-                    {ticketResult.category || 'Technical Support'}
+                    {ticketResult.category || formData.category}
                   </span>
                   {typeof ticketResult.category_confidence === 'number' && (
                     <div className="confidence-row">

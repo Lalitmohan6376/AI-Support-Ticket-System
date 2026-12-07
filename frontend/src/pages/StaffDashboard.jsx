@@ -570,8 +570,17 @@ export default function StaffDashboard() {
                     >
                       <td className="cell-ticket-id">
                         <span className="code-tag">{t.ticket_number}</span>
-                        <span className="ticket-subject-preview" title={t.subject}>
-                          {t.subject}
+                        <span
+                          className="ticket-subject-preview"
+                          title={
+                            t.subject && t.subject !== 'Support Request'
+                              ? t.subject
+                              : t.description
+                          }
+                        >
+                          {t.subject && t.subject !== 'Support Request'
+                            ? t.subject
+                            : t.description}
                         </span>
                         <span className="timestamp-text">{t.created_at}</span>
                       </td>
@@ -667,7 +676,11 @@ export default function StaffDashboard() {
             <div className="inspector-head">
               <div className="inspector-head-title">
                 <span className="code-tag">{selectedTicket.ticket_number}</span>
-                <h3>{selectedTicket.subject}</h3>
+                <h3>
+                  {selectedTicket.subject && selectedTicket.subject !== 'Support Request'
+                    ? selectedTicket.subject
+                    : selectedTicket.department || 'Support Ticket'}
+                </h3>
               </div>
               <button
                 className="inspector-close-btn"

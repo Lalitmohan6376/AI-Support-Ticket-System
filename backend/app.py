@@ -142,12 +142,17 @@ def create_ticket():
         or data.get("department", "").strip()
         or analysis["category"]
     )
+    subject_preview = (
+        (description[:72] + "..." if len(description) > 72 else description)
+        if description
+        else "Support Request"
+    )
     new_ticket = {
         "id": next_id,
         "ticket_number": ticket_number,
         "requester_name": data.get("name", "").strip() or "Support User",
         "department": selected_category,
-        "subject": subject or "Support Request",
+        "subject": subject or subject_preview,
         "description": description or "No description provided.",
         "category": analysis["category"],
         "category_confidence": analysis["category_confidence"],

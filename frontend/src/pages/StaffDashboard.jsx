@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Inbox,
@@ -8,16 +8,37 @@ import {
   X,
   Eye,
   Trash2,
-  LogOut,
   Menu,
   Clock,
   AlertCircle,
-  CheckCircle,
   Star,
   Send,
-  MessageSquare
+  MessageSquare,
+  Plus,
+  Home,
+  Sparkles,
+  Cpu,
+  BarChart3,
+  PieChart as PieChartIcon
 } from 'lucide-react';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  PieChart,
+  Pie,
+  Cell
+} from 'recharts';
 import './StaffDashboard.css';
+
+const PRIORITY_COLORS = {
+  High: '#EF4444',
+  Medium: '#F59E0B',
+  Low: '#10B981'
+};
 
 export default function StaffDashboard() {
   const navigate = useNavigate();
@@ -33,9 +54,7 @@ export default function StaffDashboard() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('all');
 
-  const staffEmail = localStorage.getItem('staff_email') || 'lalitg6376@gmail.com';
-
-  const fetchTickets = async (isManual = false) => {
+  const fetchTickets = useCallback(async (isManual = false) => {
     if (isManual) setRefreshing(true);
     try {
       const res = await fetch('http://localhost:8000/api/tickets');
@@ -49,27 +68,40 @@ export default function StaffDashboard() {
       setLoading(false);
       if (isManual) setRefreshing(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    const token = localStorage.getItem('staff_token');
-    if (!token) {
-      navigate('/staff-login');
-      return;
-    }
+    let active = true;
 
-    fetchTickets();
-    const interval = setInterval(() => {
-      fetchTickets();
-    }, 3500);
+    const loadTickets = async () => {
+      try {
+        const res = await fetch('http://localhost:8000/api/tickets');
+        if (res.ok && active) {
+          const data = await res.json();
+          setTickets(data);
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
 
-    return () => clearInterval(interval);
-  }, [navigate]);
+    loadTickets();
+    const interval = setInterval(loadTickets, 4000);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, []);
 
   const handleStatusChange = async (ticketId, nextStatus) => {
-    setTickets(prev => prev.map(t => t.id === ticketId ? { ...t, status: nextStatus } : t));
+    setTickets((prev) =>
+      prev.map((t) => (t.id === ticketId ? { ...t, status: nextStatus } : t))
+    );
     if (selectedTicket && selectedTicket.id === ticketId) {
-      setSelectedTicket(prev => ({ ...prev, status: nextStatus }));
+      setSelectedTicket((prev) => ({ ...prev, status: nextStatus }));
     }
 
     try {
@@ -87,7 +119,7 @@ export default function StaffDashboard() {
     e.stopPropagation();
     if (!window.confirm('Delete this ticket permanently?')) return;
 
-    setTickets(prev => prev.filter(t => t.id !== ticketId));
+    setTickets((prev) => prev.filter((t) => t.id !== ticketId));
     if (selectedTicket && selectedTicket.id === ticketId) {
       setSelectedTicket(null);
     }
@@ -108,8 +140,10 @@ export default function StaffDashboard() {
     const noteText = newNote.trim();
     const updatedNotes = [...(selectedTicket.notes || []), noteText];
 
-    setSelectedTicket(prev => ({ ...prev, notes: updatedNotes }));
-    setTickets(prev => prev.map(t => t.id === selectedTicket.id ? { ...t, notes: updatedNotes } : t));
+    setSelectedTicket((prev) => ({ ...prev, notes: updatedNotes }));
+    setTickets((prev) =>
+      prev.map((t) => (t.id === selectedTicket.id ? { ...t, notes: updatedNotes } : t))
+    );
     setNewNote('');
 
     try {
@@ -123,35 +157,59 @@ export default function StaffDashboard() {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('staff_token');
-    localStorage.removeItem('staff_email');
-    navigate('/staff-login');
-  };
-
-  const filteredTickets = tickets.filter(t => {
+  const filteredTickets = tickets.filter((t) => {
     if (activeTab === 'quarantine' && !t.is_spam) return false;
     if (activeTab === 'all' && t.is_spam && statusFilter !== 'Quarantined') return false;
 
     if (statusFilter !== 'All' && t.status !== statusFilter) return false;
-    if (priorityFilter !== 'All' && t.priority?.toLowerCase() !== priorityFilter.toLowerCase()) return false;
+    if (
+      priorityFilter !== 'All' &&
+      t.priority?.toLowerCase() !== priorityFilter.toLowerCase()
+    ) {
+      return false;
+    }
 
     if (searchTerm.trim()) {
       const q = searchTerm.toLowerCase();
       const matchNumber = t.ticket_number?.toLowerCase().includes(q);
       const matchSubject = t.subject?.toLowerCase().includes(q);
       const matchName = t.requester_name?.toLowerCase().includes(q);
-      const matchEmail = t.requester_email?.toLowerCase().includes(q);
+      const matchDept = t.department?.toLowerCase().includes(q);
       const matchCategory = t.category?.toLowerCase().includes(q);
-      return matchNumber || matchSubject || matchName || matchEmail || matchCategory;
+      return matchNumber || matchSubject || matchName || matchDept || matchCategory;
     }
     return true;
   });
 
   const totalCount = tickets.length;
-  const pendingCount = tickets.filter(t => t.status === 'Open').length;
-  const highPriorityCount = tickets.filter(t => t.priority?.toLowerCase() === 'high').length;
-  const spamCount = tickets.filter(t => t.is_spam).length;
+  const pendingCount = tickets.filter((t) => t.status === 'Open').length;
+  const highPriorityCount = tickets.filter(
+    (t) => t.priority?.toLowerCase() === 'high' && !t.is_spam
+  ).length;
+  const spamCount = tickets.filter((t) => t.is_spam).length;
+
+  const categoryChartData = useMemo(() => {
+    const counts = {};
+    tickets.forEach((t) => {
+      const cat = t.category || 'General';
+      const shortLabel = cat.replace(' Inquiry', '').replace(' Request', '').replace(' Support', '');
+      counts[shortLabel] = (counts[shortLabel] || 0) + 1;
+    });
+    return Object.entries(counts).map(([name, count]) => ({ name, count }));
+  }, [tickets]);
+
+  const priorityChartData = useMemo(() => {
+    const map = { High: 0, Medium: 0, Low: 0 };
+    tickets.forEach((t) => {
+      const p = (t.priority || 'medium').toLowerCase();
+      if (p === 'high') map.High += 1;
+      else if (p === 'low') map.Low += 1;
+      else map.Medium += 1;
+    });
+    return Object.entries(map)
+      .filter(([, value]) => value > 0)
+      .map(([name, value]) => ({ name, value, color: PRIORITY_COLORS[name] }));
+  }, [tickets]);
 
   return (
     <div className="desk-shell">
@@ -162,11 +220,11 @@ export default function StaffDashboard() {
       <aside className={`desk-sidebar ${mobileSidebarOpen ? 'drawer-open' : ''}`}>
         <div className="desk-brand">
           <div className="brand-badge">
-            <Inbox size={20} />
+            <Sparkles size={18} />
           </div>
           <div className="brand-details">
-            <h2>Support Desk</h2>
-            <span>Staff Portal</span>
+            <h2>SupportAI</h2>
+            <span>Classification Desk</span>
           </div>
           <button className="drawer-close-btn" onClick={() => setMobileSidebarOpen(false)}>
             <X size={18} />
@@ -174,9 +232,14 @@ export default function StaffDashboard() {
         </div>
 
         <nav className="desk-navigation">
+          <span className="nav-section-label">Queues</span>
           <button
             className={`nav-link ${activeTab === 'all' ? 'active' : ''}`}
-            onClick={() => { setActiveTab('all'); setStatusFilter('All'); setMobileSidebarOpen(false); }}
+            onClick={() => {
+              setActiveTab('all');
+              setStatusFilter('All');
+              setMobileSidebarOpen(false);
+            }}
           >
             <Inbox size={18} />
             <span>Ticket Queue</span>
@@ -185,53 +248,91 @@ export default function StaffDashboard() {
 
           <button
             className={`nav-link ${activeTab === 'quarantine' ? 'active' : ''}`}
-            onClick={() => { setActiveTab('quarantine'); setStatusFilter('All'); setMobileSidebarOpen(false); }}
+            onClick={() => {
+              setActiveTab('quarantine');
+              setStatusFilter('All');
+              setMobileSidebarOpen(false);
+            }}
           >
             <ShieldAlert size={18} />
             <span>Spam Quarantine</span>
             {spamCount > 0 && <span className="badge-count danger">{spamCount}</span>}
           </button>
+
+          <span className="nav-section-label workspace-label">Workspace</span>
+          <button
+            className="nav-link"
+            onClick={() => {
+              setMobileSidebarOpen(false);
+              navigate('/submit-ticket');
+            }}
+          >
+            <Plus size={18} />
+            <span>Raise New Ticket</span>
+          </button>
+
+          <button
+            className="nav-link"
+            onClick={() => {
+              setMobileSidebarOpen(false);
+              navigate('/');
+            }}
+          >
+            <Home size={18} />
+            <span>Portal Hub</span>
+          </button>
         </nav>
 
-        <div className="desk-profile">
-          <div className="avatar-orb">
-            {staffEmail.charAt(0).toUpperCase()}
+        <div className="desk-engine-card">
+          <div className="engine-icon">
+            <Cpu size={16} />
           </div>
-          <div className="profile-text">
-            <span className="profile-email">{staffEmail}</span>
-            <span className="profile-badge">Authorized Staff</span>
+          <div className="engine-text">
+            <span className="engine-title">AI Pipeline Online</span>
+            <span className="engine-sub">BiLSTM • Spam • CSAT</span>
           </div>
-          <button className="logout-action-btn" onClick={handleLogout} title="Log Out">
-            <LogOut size={16} />
-          </button>
+          <span className="engine-dot"></span>
         </div>
       </aside>
 
       <main className="desk-viewport">
         <header className="desk-header">
           <div className="header-left">
-            <button className="mobile-menu-trigger" onClick={() => setMobileSidebarOpen(true)}>
+            <button
+              className="mobile-menu-trigger"
+              onClick={() => setMobileSidebarOpen(true)}
+            >
               <Menu size={20} />
             </button>
             <div className="header-titles">
-              <h1>{activeTab === 'quarantine' ? 'Quarantined Threats' : 'Operations Dashboard'}</h1>
-              <p>Manage, inspect, and resolve customer support tickets</p>
+              <h1>
+                {activeTab === 'quarantine'
+                  ? 'Spam Quarantine Queue'
+                  : 'Ticket Operations Dashboard'}
+              </h1>
+              <p>Live AI triage, classification analytics, and queue resolution</p>
             </div>
           </div>
 
           <div className="header-right">
             <div className="pulse-indicator">
               <span className="beacon-ring"></span>
-              <span className="beacon-dot"></span>
-              <span className="beacon-text">Real-time sync</span>
+              <span className="beacon-text">Live Sync</span>
             </div>
             <button
               className={`refresh-btn ${refreshing ? 'spinning' : ''}`}
               onClick={() => fetchTickets(true)}
               title="Refresh queue"
             >
-              <RefreshCw size={16} />
+              <RefreshCw size={15} />
               <span>Refresh</span>
+            </button>
+            <button
+              className="primary-cta-btn"
+              onClick={() => navigate('/submit-ticket')}
+            >
+              <Plus size={16} />
+              <span>Raise Ticket</span>
             </button>
           </div>
         </header>
@@ -239,55 +340,162 @@ export default function StaffDashboard() {
         <section className="stats-row">
           <div className="stat-card">
             <div className="stat-top">
-              <span className="stat-title">Total Workload</span>
+              <span className="stat-title">Total Classified</span>
               <div className="stat-icon-wrap neutral">
-                <Inbox size={18} />
+                <Inbox size={17} />
               </div>
             </div>
             <div className="stat-number">{totalCount}</div>
-            <span className="stat-footnote">Active records in database</span>
+            <span className="stat-footnote">Tickets processed by AI</span>
           </div>
 
           <div className="stat-card">
             <div className="stat-top">
-              <span className="stat-title">Awaiting Action</span>
+              <span className="stat-title">Open Queue</span>
               <div className="stat-icon-wrap amber">
-                <Clock size={18} />
+                <Clock size={17} />
               </div>
             </div>
             <div className="stat-number">{pendingCount}</div>
-            <span className="stat-footnote">Tickets with Open status</span>
+            <span className="stat-footnote">Awaiting resolution</span>
           </div>
 
           <div className="stat-card">
             <div className="stat-top">
               <span className="stat-title">High Priority</span>
               <div className="stat-icon-wrap red">
-                <AlertCircle size={18} />
+                <AlertCircle size={17} />
               </div>
             </div>
             <div className="stat-number">{highPriorityCount}</div>
-            <span className="stat-footnote">Requiring urgent escalation</span>
+            <span className="stat-footnote">Urgent active issues</span>
           </div>
 
           <div className="stat-card">
             <div className="stat-top">
-              <span className="stat-title">Spam Quarantined</span>
+              <span className="stat-title">Spam Blocked</span>
               <div className="stat-icon-wrap purple">
-                <ShieldAlert size={18} />
+                <ShieldAlert size={17} />
               </div>
             </div>
             <div className="stat-number">{spamCount}</div>
-            <span className="stat-footnote">Blocked security threats</span>
+            <span className="stat-footnote">Auto-quarantined threats</span>
+          </div>
+        </section>
+
+        <section className="analytics-grid">
+          <div className="chart-card">
+            <div className="chart-card-head">
+              <div className="chart-title-wrap">
+                <BarChart3 size={16} />
+                <h3>AI Category Breakdown</h3>
+              </div>
+              <span className="chart-sub">Predicted classes</span>
+            </div>
+            <div className="chart-body">
+              {categoryChartData.length === 0 ? (
+                <div className="chart-empty">No ticket data available</div>
+              ) : (
+                <ResponsiveContainer width="100%" height={175}>
+                  <BarChart
+                    data={categoryChartData}
+                    margin={{ top: 8, right: 12, left: -22, bottom: 0 }}
+                  >
+                    <XAxis
+                      dataKey="name"
+                      tick={{ fill: '#94A3B8', fontSize: 11 }}
+                      axisLine={{ stroke: '#1E293B' }}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      tick={{ fill: '#64748B', fontSize: 11 }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip
+                      cursor={{ fill: 'rgba(99, 102, 241, 0.08)' }}
+                      contentStyle={{
+                        backgroundColor: '#0B1020',
+                        border: '1px solid rgba(255,255,255,0.12)',
+                        borderRadius: '10px',
+                        fontSize: '12px',
+                        color: '#F8FAFC'
+                      }}
+                    />
+                    <Bar dataKey="count" fill="#6366F1" radius={[6, 6, 0, 0]} maxBarSize={42} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </div>
+
+          <div className="chart-card">
+            <div className="chart-card-head">
+              <div className="chart-title-wrap">
+                <PieChartIcon size={16} />
+                <h3>Priority Distribution</h3>
+              </div>
+              <span className="chart-sub">BiLSTM urgency mix</span>
+            </div>
+            <div className="chart-body pie-layout">
+              {priorityChartData.length === 0 ? (
+                <div className="chart-empty">No ticket data available</div>
+              ) : (
+                <>
+                  <div className="pie-wrapper">
+                    <ResponsiveContainer width="100%" height={170}>
+                      <PieChart>
+                        <Pie
+                          data={priorityChartData}
+                          dataKey="value"
+                          nameKey="name"
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={44}
+                          outerRadius={68}
+                          paddingAngle={4}
+                        >
+                          {priorityChartData.map((entry) => (
+                            <Cell key={entry.name} fill={entry.color} stroke="none" />
+                          ))}
+                        </Pie>
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: '#0B1020',
+                            border: '1px solid rgba(255,255,255,0.12)',
+                            borderRadius: '10px',
+                            fontSize: '12px',
+                            color: '#F8FAFC'
+                          }}
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <div className="pie-legend">
+                    {priorityChartData.map((item) => (
+                      <div key={item.name} className="legend-row">
+                        <span
+                          className="legend-dot"
+                          style={{ backgroundColor: item.color }}
+                        ></span>
+                        <span className="legend-name">{item.name}</span>
+                        <span className="legend-val">{item.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </section>
 
         <section className="control-toolbar">
           <div className="search-wrap">
-            <Search size={18} className="search-icon" />
+            <Search size={17} className="search-icon" />
             <input
               type="text"
-              placeholder="Search by ticket #, requester, subject, or category..."
+              placeholder="Search by ticket #, requester, department, subject, or category..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -300,7 +508,7 @@ export default function StaffDashboard() {
 
           <div className="filter-controls">
             <div className="filter-pills-group">
-              {['All', 'Open', 'In Progress', 'Resolved', 'Quarantined'].map(st => (
+              {['All', 'Open', 'In Progress', 'Resolved', 'Quarantined'].map((st) => (
                 <button
                   key={st}
                   className={`status-pill-btn ${statusFilter === st ? 'selected' : ''}`}
@@ -330,11 +538,11 @@ export default function StaffDashboard() {
               <thead>
                 <tr>
                   <th>Ticket</th>
-                  <th>Requester</th>
-                  <th>Category</th>
+                  <th>Requester &amp; Dept</th>
+                  <th>AI Category</th>
                   <th>Priority</th>
                   <th>Security</th>
-                  <th>Rating</th>
+                  <th>CSAT</th>
                   <th>Status</th>
                   <th className="align-right">Actions</th>
                 </tr>
@@ -343,7 +551,7 @@ export default function StaffDashboard() {
                 {loading ? (
                   <tr>
                     <td colSpan="8" className="empty-message-cell">
-                      Loading support tickets...
+                      Loading classified support tickets...
                     </td>
                   </tr>
                 ) : filteredTickets.length === 0 ? (
@@ -353,7 +561,7 @@ export default function StaffDashboard() {
                     </td>
                   </tr>
                 ) : (
-                  filteredTickets.map(t => (
+                  filteredTickets.map((t) => (
                     <tr
                       key={t.id}
                       className="ticket-table-row"
@@ -361,25 +569,37 @@ export default function StaffDashboard() {
                     >
                       <td className="cell-ticket-id">
                         <span className="code-tag">{t.ticket_number}</span>
-                        <span className="ticket-subject-preview" title={t.subject}>{t.subject}</span>
+                        <span className="ticket-subject-preview" title={t.subject}>
+                          {t.subject}
+                        </span>
                         <span className="timestamp-text">{t.created_at}</span>
                       </td>
 
                       <td className="cell-requester">
                         <span className="requester-name">{t.requester_name}</span>
-                        <span className="requester-email">{t.requester_email}</span>
+                        <span className="requester-dept">{t.department || 'IT Support'}</span>
                       </td>
 
                       <td className="cell-category">
-                        <span className="category-pill">
-                          {t.category || 'General Support'}
-                        </span>
+                        <div className="stacked-metric">
+                          <span className="category-pill">
+                            {t.category || 'General Support'}
+                          </span>
+                          {typeof t.category_confidence === 'number' && (
+                            <span className="conf-mini">{t.category_confidence}% conf</span>
+                          )}
+                        </div>
                       </td>
 
                       <td className="cell-priority">
-                        <span className={`priority-pill ${t.priority?.toLowerCase()}`}>
-                          {(t.priority || 'medium').toUpperCase()}
-                        </span>
+                        <div className="stacked-metric">
+                          <span className={`priority-pill ${t.priority?.toLowerCase()}`}>
+                            {(t.priority || 'medium').toUpperCase()}
+                          </span>
+                          {typeof t.priority_confidence === 'number' && (
+                            <span className="conf-mini">{t.priority_confidence}% conf</span>
+                          )}
+                        </div>
                       </td>
 
                       <td className="cell-security">
@@ -399,7 +619,9 @@ export default function StaffDashboard() {
 
                       <td className="cell-status" onClick={(e) => e.stopPropagation()}>
                         <select
-                          className={`status-dropdown-pill ${t.status?.toLowerCase().replace(' ', '-')}`}
+                          className={`status-dropdown-pill ${t.status
+                            ?.toLowerCase()
+                            .replace(' ', '-')}`}
                           value={t.status || 'Open'}
                           onChange={(e) => handleStatusChange(t.id, e.target.value)}
                         >
@@ -410,7 +632,10 @@ export default function StaffDashboard() {
                         </select>
                       </td>
 
-                      <td className="cell-actions align-right" onClick={(e) => e.stopPropagation()}>
+                      <td
+                        className="cell-actions align-right"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <button
                           className="action-icon-button"
                           onClick={() => setSelectedTicket(t)}
@@ -443,7 +668,10 @@ export default function StaffDashboard() {
                 <span className="code-tag">{selectedTicket.ticket_number}</span>
                 <h3>{selectedTicket.subject}</h3>
               </div>
-              <button className="inspector-close-btn" onClick={() => setSelectedTicket(null)}>
+              <button
+                className="inspector-close-btn"
+                onClick={() => setSelectedTicket(null)}
+              >
                 <X size={18} />
               </button>
             </div>
@@ -452,11 +680,11 @@ export default function StaffDashboard() {
               <div className="inspector-meta-bar">
                 <div className="meta-pair">
                   <span className="meta-label">Requester</span>
-                  <span className="meta-val">{selectedTicket.requester_name} ({selectedTicket.requester_email})</span>
+                  <span className="meta-val">{selectedTicket.requester_name}</span>
                 </div>
                 <div className="meta-pair">
                   <span className="meta-label">Department</span>
-                  <span className="meta-val">{selectedTicket.department}</span>
+                  <span className="meta-val">{selectedTicket.department || 'IT Support'}</span>
                 </div>
                 <div className="meta-pair">
                   <span className="meta-label">Logged At</span>
@@ -466,43 +694,65 @@ export default function StaffDashboard() {
 
               <div className="inspector-section">
                 <h4>Problem Description</h4>
-                <div className="description-text-box">
-                  {selectedTicket.description}
-                </div>
+                <div className="description-text-box">{selectedTicket.description}</div>
               </div>
 
               <div className="inspector-section">
-                <h4>Ticket Attributes</h4>
+                <h4>AI Classification Breakdown</h4>
                 <div className="attributes-grid">
                   <div className="attribute-card">
-                    <span className="attr-label">Category</span>
-                    <span className="attr-value">{selectedTicket.category || 'General'}</span>
+                    <span className="attr-label">Predicted Category</span>
+                    <span className="attr-value">
+                      {selectedTicket.category || 'General Support'}
+                    </span>
+                    {typeof selectedTicket.category_confidence === 'number' && (
+                      <span className="attr-sub">
+                        Confidence: {selectedTicket.category_confidence}%
+                      </span>
+                    )}
                   </div>
                   <div className="attribute-card">
-                    <span className="attr-label">Priority</span>
-                    <span className={`attr-value priority-${selectedTicket.priority?.toLowerCase()}`}>
+                    <span className="attr-label">Predicted Priority</span>
+                    <span
+                      className={`attr-value priority-${selectedTicket.priority?.toLowerCase()}`}
+                    >
                       {(selectedTicket.priority || 'Medium').toUpperCase()}
                     </span>
+                    {typeof selectedTicket.priority_confidence === 'number' && (
+                      <span className="attr-sub">
+                        Confidence: {selectedTicket.priority_confidence}%
+                      </span>
+                    )}
                   </div>
                   <div className="attribute-card">
                     <span className="attr-label">Security Screening</span>
-                    <span className={`attr-value ${selectedTicket.is_spam ? 'security-danger' : 'security-clean'}`}>
+                    <span
+                      className={`attr-value ${
+                        selectedTicket.is_spam ? 'security-danger' : 'security-clean'
+                      }`}
+                    >
                       {selectedTicket.is_spam ? 'Suspicious / Flagged' : 'Verified Clean'}
                     </span>
+                    {typeof selectedTicket.spam_probability === 'number' && (
+                      <span className="attr-sub">
+                        Spam score: {selectedTicket.spam_probability}%
+                      </span>
+                    )}
                   </div>
                   <div className="attribute-card">
-                    <span className="attr-label">Predicted Rating</span>
+                    <span className="attr-label">Predicted CSAT</span>
                     <span className="attr-value rating-val">
                       <Star size={14} className="star-icon" /> {selectedTicket.csat_rating || 3} / 5
                     </span>
+                    <span className="attr-sub">Customer satisfaction forecast</span>
                   </div>
                 </div>
               </div>
 
               <div className="inspector-section">
-                <h4>Internal Staff Notes</h4>
+                <h4>Internal Notes</h4>
                 <div className="notes-container">
-                  {(!selectedTicket.notes || selectedTicket.notes.length === 0) ? (
+                  {!selectedTicket.notes || selectedTicket.notes.length === 0 ? (
                     <div className="no-notes-text">No notes added yet for this ticket.</div>
                   ) : (
                     selectedTicket.notes.map((nt, idx) => (
@@ -517,7 +767,7 @@ export default function StaffDashboard() {
                 <form onSubmit={handleAddNote} className="note-input-form">
                   <input
                     type="text"
-                    placeholder="Type an internal note and press Enter..."
+                    placeholder="Add an internal note and press Enter..."
                     value={newNote}
                     onChange={(e) => setNewNote(e.target.value)}
                   />
@@ -531,7 +781,7 @@ export default function StaffDashboard() {
 
             <div className="inspector-footer">
               <div className="footer-status-selector">
-                <span>Update Status:</span>
+                <span>Status:</span>
                 <select
                   value={selectedTicket.status || 'Open'}
                   onChange={(e) => handleStatusChange(selectedTicket.id, e.target.value)}
@@ -542,7 +792,10 @@ export default function StaffDashboard() {
                   <option value="Quarantined">Quarantined</option>
                 </select>
               </div>
-              <button className="btn-close-modal" onClick={() => setSelectedTicket(null)}>
+              <button
+                className="btn-close-modal"
+                onClick={() => setSelectedTicket(null)}
+              >
                 Close
               </button>
             </div>

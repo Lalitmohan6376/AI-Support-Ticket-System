@@ -1,80 +1,37 @@
 # AI Support Ticket Triage & Classification System
 
-An enterprise-grade intelligent support operations platform featuring deep learning text classification, automated priority scoring, spam defense screening, and real-time queue management.
+An intelligent support operations platform featuring deep learning text classification, automated priority scoring, spam defense screening, CSAT prediction, and a real-time analytics dashboard.
 
 ---
 
 ## Architecture Overview
 
 ```text
-User Portal (React)  --->  Flask REST API  --->  BiLSTM & ML Pipeline  --->  Operations Dashboard
-                                                      |
-                                           +----------+----------+
-                                           |                     |
-                                    Neural Models         Security Filter
-                                (Category & Priority)     (Spam Quarantine)
+Ticket Intake Form (React)  --->  Flask REST API  --->  BiLSTM & ML Pipeline  --->  Operations Dashboard
+                                                               |
+                                                    +----------+----------+
+                                                    |                     |
+                                             Neural Models         Security Filter
+                                         (Category & Priority)     (Spam Quarantine)
 ```
 
 ---
 
 ## Key Features
 
-* **Multi-Class Category Classification**: Deep BiLSTM model trained on support ticket semantics (Billing, Cancellation, Product, Refund, Technical Support).
-* **Automated Priority Assessment**: BiLSTM sequence classifier predicting ticket urgency (`high`, `medium`, `low`).
+* **Multi-Class Category Classification**: Deep BiLSTM model predicting support ticket category (`Billing Inquiry`, `Cancellation Request`, `Product Inquiry`, `Refund Request`, `Technical Support`).
+* **Automated Priority Assessment**: BiLSTM sequence classifier predicting ticket urgency (`high`, `medium`, `low`) with confidence scores.
 * **Security & Spam Screening**: Naive Bayes + TF-IDF gatekeeper filtering phishing and malicious content into quarantine.
-* **Customer Satisfaction (CSAT) Scoring**: Regression model predicting customer sentiment rating (1-5 stars).
-* **Real-time Operations Dashboard**: Clean staff console with live workload KPIs, search, filtering, and instant status updates.
-* **OTP Authentication**: Whitelist-protected email verification protocol for authorized personnel.
+* **Customer Satisfaction (CSAT) Scoring**: Regression model predicting expected customer rating (1–5 stars).
+* **Dedicated Ticket Form & Operations Dashboard**: Separate clean workspaces for raising tickets and monitoring live queue metrics, charts, filters, and internal notes.
 
 ---
 
 ## Tech Stack
 
-* **Frontend**: React, Vite, Lucide Icons, Modern CSS Modules
-* **Backend**: Python, Flask, Flask-CORS, PyMySQL, SMTPLib
+* **Frontend**: React, Vite, Recharts, Lucide Icons
+* **Backend**: Python, Flask, Flask-CORS
 * **Machine Learning**: TensorFlow, Keras, Scikit-learn, Joblib
-* **Database**: MySQL
-
----
-
-## Directory Structure
-
-```text
-AI-Support-Ticket-System/
-├── backend/
-│   ├── routes/
-│   │   └── auth_routes.py
-│   ├── services/
-│   │   ├── email_service.py
-│   │   └── otp_service.py
-│   ├── app.py
-│   ├── config.py
-│   ├── database.py
-│   ├── model_loader.py
-│   └── requirements.txt
-├── frontend/
-│   ├── src/
-│   │   ├── pages/
-│   │   │   ├── LandingPage.jsx
-│   │   │   ├── LandingPage.css
-│   │   │   ├── StaffDashboard.jsx
-│   │   │   ├── StaffDashboard.css
-│   │   │   ├── StaffLogin.jsx
-│   │   │   ├── StaffLogin.css
-│   │   │   ├── UserTicketForm.jsx
-│   │   │   └── UserTicketForm.css
-│   │   ├── App.jsx
-│   │   └── main.jsx
-│   └── package.json
-├── models/
-│   ├── ticket_category_bilstm.keras
-│   ├── ticket_priority_bilstm.keras
-│   ├── ticket_spam_detector.joblib
-│   ├── customer_satisfaction_model.joblib
-│   ├── priority_tokenizer.pkl
-│   └── priority_label_encoder.pkl
-└── README.md
-```
 
 ---
 
@@ -95,10 +52,3 @@ npm install
 npm run dev
 ```
 Frontend will be available on `http://localhost:5173`.
-
----
-
-## Authorized Staff Access
-Authorized email accounts can log in via OTP verification or demo credentials:
-* `lalitg6376@gmail.com`
-* `admin@supportdesk.com` (Demo passcode: `123456`)

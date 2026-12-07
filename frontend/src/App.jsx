@@ -1,8 +1,6 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import LandingPage from './pages/LandingPage';
 import UserTicketForm from './pages/UserTicketForm';
-import StaffLogin from './pages/StaffLogin';
 import StaffDashboard from './pages/StaffDashboard';
 
 export default function App() {
@@ -11,8 +9,9 @@ export default function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/submit-ticket" element={<UserTicketForm />} />
-        <Route path="/staff-login" element={<StaffLogin />} />
-        <Route path="/support/dashboard" element={<StaffDashboard />} />
+        <Route path="/dashboard" element={<StaffDashboard />} />
+        <Route path="/support/dashboard" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

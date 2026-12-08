@@ -1,4 +1,4 @@
-# AI Support Ticket Triage & Classification Systemsss
+# AI Support Ticket Triage & Classification Systemss
 
 An intelligent support operations platform featuring deep learning text classification, automated priority scoring, spam defense screening, CSAT prediction, and a real-time analytics dashboard.
 

@@ -357,6 +357,32 @@
   box-shadow: 0 8px 20px rgba(99, 102, 241, 0.35);
 }
 
+.delete-all-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.32);
+  color: #FCA5A5;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.delete-all-btn:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #FFFFFF;
+}
+
+.delete-all-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .dashboard-error-banner {
   display: flex;
   align-items: center;
@@ -1214,6 +1240,32 @@
   padding: 6px 10px;
   outline: none;
   cursor: pointer;
+}
+
+.inspector-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-delete-modal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #FCA5A5;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.btn-delete-modal:hover {
+  background: rgba(239, 68, 68, 0.25);
+  color: #FFFFFF;
 }
 
 .btn-close-modal {

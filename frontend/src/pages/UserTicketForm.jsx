@@ -26,7 +26,10 @@ export default function UserTicketForm() {
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
+    name: '',
     category: 'Technical Support',
+    age: '28',
+    subject: '',
     description: ''
   });
 
@@ -57,9 +60,12 @@ export default function UserTicketForm() {
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
         body: JSON.stringify({
+          name: formData.name,
           category: formData.category,
           department: formData.category,
-          description: formData.description.trim()
+          age: formData.age,
+          subject: formData.subject,
+          description: formData.description
         })
       });
 
@@ -92,7 +98,10 @@ export default function UserTicketForm() {
     setTicketResult(null);
     setErrorMsg('');
     setFormData({
+      name: '',
       category: 'Technical Support',
+      age: '28',
+      subject: '',
       description: ''
     });
   };
@@ -130,8 +139,8 @@ export default function UserTicketForm() {
               <div className="form-intro">
                 <h2>Raise a Support Ticket</h2>
                 <p>
-                  Choose a category and describe your issue. Our AI pipeline will instantly classify
-                  priority, spam risk, and expected CSAT score.
+                  Submit your request below. Our BiLSTM &amp; ML pipeline will instantly analyze
+                  category, priority, spam risk, and expected CSAT score.
                 </p>
               </div>
 
@@ -143,34 +152,77 @@ export default function UserTicketForm() {
               )}
 
               <form onSubmit={handleSubmit} className="pure-form">
-                <div className="input-cell">
-                  <label>Category</label>
-                  <div className="select-wrapper">
-                    <select
-                      name="category"
-                      value={formData.category}
+                <div className="input-grid-triple">
+                  <div className="input-cell">
+                    <label>Requester Name</label>
+                    <input
+                      type="text"
+                      name="name"
+                      required
+                      placeholder="Jane Cooper"
+                      value={formData.name}
                       onChange={handleInputChange}
-                    >
-                      {TICKET_CATEGORIES.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
+                    />
+                  </div>
+
+                  <div className="input-cell">
+                    <label>Category</label>
+                    <div className="select-wrapper">
+                      <select
+                        name="category"
+                        value={formData.category}
+                        onChange={handleInputChange}
+                      >
+                        {TICKET_CATEGORIES.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="input-cell">
+                    <label>Customer Age</label>
+                    <input
+                      type="number"
+                      name="age"
+                      min="18"
+                      max="100"
+                      required
+                      value={formData.age}
+                      onChange={handleInputChange}
+                    />
                   </div>
                 </div>
 
                 <div className="input-cell">
                   <div className="label-counter-row">
-                    <label>Ticket Description</label>
+                    <label>Ticket Subject</label>
+                    <span className="counter-tag">{formData.subject.length}/200</span>
+                  </div>
+                  <input
+                    type="text"
+                    name="subject"
+                    required
+                    maxLength={200}
+                    placeholder="Concise summary of the issue or inquiry"
+                    value={formData.subject}
+                    onChange={handleInputChange}
+                  />
+                </div>
+
+                <div className="input-cell">
+                  <div className="label-counter-row">
+                    <label>Problem Description</label>
                     <span className="counter-tag">{formData.description.length}/3000</span>
                   </div>
                   <textarea
                     name="description"
                     required
-                    rows={6}
+                    rows={5}
                     maxLength={3000}
-                    placeholder="Describe your issue, error details, or inquiry..."
+                    placeholder="Describe symptoms, error codes, billing details, or steps to reproduce..."
                     value={formData.description}
                     onChange={handleInputChange}
                   ></textarea>

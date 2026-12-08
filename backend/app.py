@@ -220,5 +220,12 @@ def delete_ticket(ticket_id):
     return jsonify({"error": "Ticket not found"}), 404
 
 
+@app.route("/api/tickets/clear", methods=["DELETE"])
+@app.route("/api/tickets", methods=["DELETE"])
+def clear_all_tickets():
+    TICKETS_STORE.clear()
+    return jsonify({"message": "All tickets deleted successfully"}), 200
+
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=Config.FLASK_PORT, debug=True)

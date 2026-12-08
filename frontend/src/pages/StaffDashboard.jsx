@@ -135,8 +135,7 @@ export default function StaffDashboard() {
   };
 
   const handleDelete = async (e, ticketId) => {
-    e.stopPropagation();
-    if (!window.confirm('Delete this ticket permanently?')) return;
+    if (e) e.stopPropagation();
 
     setTickets((prev) => prev.filter((t) => t.id !== ticketId));
     if (selectedTicket && selectedTicket.id === ticketId) {
@@ -145,6 +144,21 @@ export default function StaffDashboard() {
 
     try {
       await fetch(`${API_BASE_URL}/api/tickets/${ticketId}`, {
+        method: 'DELETE'
+      });
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleDeleteAll = async () => {
+    if (tickets.length === 0) return;
+
+    setTickets([]);
+    setSelectedTicket(null);
+
+    try {
+      await fetch(`${API_BASE_URL}/api/tickets/clear`, {
         method: 'DELETE'
       });
     } catch (err) {
@@ -345,6 +359,15 @@ export default function StaffDashboard() {
             >
               <RefreshCw size={15} />
               <span>Refresh</span>
+            </button>
+            <button
+              className="delete-all-btn"
+              onClick={handleDeleteAll}
+              disabled={tickets.length === 0}
+              title="Delete all tickets"
+            >
+              <Trash2 size={15} />
+              <span>Delete All</span>
             </button>
             <button
               className="primary-cta-btn"
@@ -832,12 +855,21 @@ export default function StaffDashboard() {
                   <option value="Quarantined">Quarantined</option>
                 </select>
               </div>
-              <button
-                className="btn-close-modal"
-                onClick={() => setSelectedTicket(null)}
-              >
-                Close
-              </button>
+              <div className="inspector-footer-actions">
+                <button
+                  className="btn-delete-modal"
+                  onClick={(e) => handleDelete(e, selectedTicket.id)}
+                >
+                  <Trash2 size={14} />
+                  <span>Delete</span>
+                </button>
+                <button
+                  className="btn-close-modal"
+                  onClick={() => setSelectedTicket(null)}
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         </div>

@@ -6,7 +6,21 @@ from config import Config
 from model_loader import predict_ticket
 
 app = Flask(__name__)
-CORS(app, resources={r"/api/*": {"origins": "*"}})
+CORS(
+    app,
+    resources={
+        r"/*": {
+            "origins": [
+                "https://ai-support-ticket-system-rho.vercel.app",
+                "http://localhost:5173",
+                "http://127.0.0.1:5173",
+                "*"
+            ],
+            "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            "allow_headers": ["Content-Type", "Authorization"]
+        }
+    }
+)
 
 TICKETS_STORE = [
     {
@@ -84,12 +98,13 @@ TICKETS_STORE = [
 ]
 
 
-@app.route("/", methods=["GET"])
+@app.route("/", methods=["GET", "HEAD"])
 def home():
     return jsonify({
         "status": "online",
         "service": "AI Support Ticket Classification API",
         "endpoints": {
+            "health": "/api/health",
             "classify_ticket": "/api/tickets/classify",
             "list_tickets": "/api/tickets",
             "create_ticket": "/api/tickets/create",
@@ -97,6 +112,11 @@ def home():
             "delete_ticket": "/api/tickets/<id>"
         }
     }), 200
+
+
+@app.route("/api/health", methods=["GET"])
+def health():
+    return jsonify({"status": "ok"}), 200
 
 
 @app.route("/api/tickets/classify", methods=["POST"])
@@ -132,16 +152,21 @@ def create_ticket():
     except (TypeError, ValueError):
         age = 30
 
-    analysis = predict_ticket(combined_text, age=age)
+    selected_category = (
+        data.get("category", "").strip()
+        or data.get("department", "").strip()
+        or "Technical Support"
+    )
+
+    analysis = predict_ticket(
+        combined_text,
+        age=age,
+        fallback_category=selected_category
+    )
     status = "Quarantined" if analysis["is_spam"] else "Open"
 
     next_id = max((t["id"] for t in TICKETS_STORE), default=0) + 1
     ticket_number = f"TKT-2026-{random.randint(10000, 99999)}"
-    selected_category = (
-        data.get("category", "").strip()
-        or data.get("department", "").strip()
-        or analysis["category"]
-    )
     subject_preview = (
         (description[:72] + "..." if len(description) > 72 else description)
         if description

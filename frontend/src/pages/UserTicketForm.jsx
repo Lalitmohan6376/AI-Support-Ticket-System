@@ -31,6 +31,7 @@ export default function UserTicketForm() {
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [slowNotice, setSlowNotice] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [ticketResult, setTicketResult] = useState(null);
 
@@ -43,12 +44,18 @@ export default function UserTicketForm() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setSlowNotice(false);
     setErrorMsg('');
+
+    const slowTimer = setTimeout(() => setSlowNotice(true), 4000);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 75000);
 
     try {
       const res = await fetch(`${API_BASE_URL}/api/tickets/create`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           category: formData.category,
           department: formData.category,
@@ -58,16 +65,25 @@ export default function UserTicketForm() {
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error || 'Failed to classify and submit ticket.');
+        throw new Error(errData.error || `Server responded with status ${res.status}`);
       }
 
       const data = await res.json();
       setTicketResult(data);
     } catch (err) {
-      setErrorMsg(
-        err.message || `Unable to connect to the AI classification backend (${API_BASE_URL}).`
-      );
+      if (err.name === 'AbortError') {
+        setErrorMsg(
+          'Backend request timed out while waking up. Please wait a few seconds and submit again.'
+        );
+      } else {
+        setErrorMsg(
+          err.message || `Unable to connect to the AI classification backend (${API_BASE_URL}).`
+        );
+      }
     } finally {
+      clearTimeout(slowTimer);
+      clearTimeout(timeoutId);
+      setSlowNotice(false);
       setIsSubmitting(false);
     }
   };
@@ -161,7 +177,13 @@ export default function UserTicketForm() {
                 </div>
 
                 <button type="submit" className="action-submit-btn" disabled={isSubmitting}>
-                  <span>{isSubmitting ? 'Analyzing & Classifying...' : 'Classify & Submit Ticket'}</span>
+                  <span>
+                    {isSubmitting
+                      ? slowNotice
+                        ? 'Waking up AI server & classifying...'
+                        : 'Analyzing & Classifying...'
+                      : 'Classify & Submit Ticket'}
+                  </span>
                   <ArrowUpRight size={18} />
                 </button>
               </form>

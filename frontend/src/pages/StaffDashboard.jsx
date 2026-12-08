@@ -47,6 +47,7 @@ export default function StaffDashboard() {
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [apiError, setApiError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [priorityFilter, setPriorityFilter] = useState('All');
@@ -59,12 +60,17 @@ export default function StaffDashboard() {
     if (isManual) setRefreshing(true);
     try {
       const res = await fetch(`${API_BASE_URL}/api/tickets`);
-      if (res.ok) {
-        const data = await res.json();
-        setTickets(data);
+      if (!res.ok) {
+        throw new Error(`API returned status ${res.status}`);
       }
+      const data = await res.json();
+      setTickets(data);
+      setApiError('');
     } catch (err) {
       console.error(err);
+      setApiError(
+        'Cannot reach backend API right now. If Render is waking up, wait a few seconds and click Refresh.'
+      );
     } finally {
       setLoading(false);
       if (isManual) setRefreshing(false);
@@ -73,27 +79,39 @@ export default function StaffDashboard() {
 
   useEffect(() => {
     let active = true;
+    let timerId = null;
 
-    const loadTickets = async () => {
+    const pollTickets = async () => {
       try {
         const res = await fetch(`${API_BASE_URL}/api/tickets`);
-        if (res.ok && active) {
-          const data = await res.json();
+        if (!res.ok) {
+          throw new Error(`API returned status ${res.status}`);
+        }
+        const data = await res.json();
+        if (active) {
           setTickets(data);
+          setApiError('');
         }
       } catch (err) {
         console.error(err);
+        if (active) {
+          setApiError(
+            'Cannot reach backend API right now. If Render is waking up, wait a few seconds and click Refresh.'
+          );
+        }
       } finally {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+          timerId = setTimeout(pollTickets, 8000);
+        }
       }
     };
 
-    loadTickets();
-    const interval = setInterval(loadTickets, 4000);
+    pollTickets();
 
     return () => {
       active = false;
-      clearInterval(interval);
+      if (timerId) clearTimeout(timerId);
     };
   }, []);
 
@@ -337,6 +355,14 @@ export default function StaffDashboard() {
             </button>
           </div>
         </header>
+
+        {apiError && (
+          <div className="dashboard-error-banner">
+            <AlertCircle size={16} />
+            <span>{apiError}</span>
+            <button onClick={() => fetchTickets(true)}>Retry</button>
+          </div>
+        )}
 
         <section className="stats-row">
           <div className="stat-card">

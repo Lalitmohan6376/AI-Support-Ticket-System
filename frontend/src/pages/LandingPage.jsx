@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../config';
 import {
   FilePlus2,
   LayoutDashboard,
@@ -14,6 +16,10 @@ import './LandingPage.css';
 
 export default function LandingPage() {
   const navigate = useNavigate();
+
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/api/health`).catch(() => {});
+  }, []);
 
   return (
     <div className="landing-viewport">
